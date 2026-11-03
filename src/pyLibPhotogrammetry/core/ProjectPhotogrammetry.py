@@ -577,49 +577,49 @@ class ProjectPhotogrammetry(Project):
         str_error, candidate_images = at_block.get_candidate_images_from_object_space(point_coordinates, crs_id, distance)
         if str_error:
             return str_error, candidate_images
-        report = self.object_point_by_id[point_id].get_report()
-        # self.debugging_digitizing_in_process = False
-        if not self.debugging_digitizing_in_process:
-            if self.digitizing_parameters[defs_processes.PROCESS_FUNCTION_SET_DIGITALIZING_PARAMETERS_PARAMETER_SAVE_REPORT]:
-                # add steep
-                object_fully_qualified_name = type(self).__module__
-                object_fully_qualified_name_lower = object_fully_qualified_name.lower()
-                self.update_objects_fully_qualified_names()
-                object = self.object_by_fully_qualified_name[object_fully_qualified_name_lower]
-                if object is None:
-                    str_error = ("None object: {}".format(object_fully_qualified_name))
-                    return str_error, candidate_images
-                # object_method_name = self.add_object_point_from_object_space.__name__
-                # object_method_name_caller = sys._getframe(1).f_code.co_name
-                object_method_name = sys._getframe(0).f_code.co_name
-                method = None
-                try:
-                    method = getattr(object, object_method_name)
-                except AttributeError as e:
-                    str_error = ("\nError: {}".format(str(e)))
-                    return str_error, candidate_images
-                if method is None:
-                    str_error = (
-                        "No found method: {} in object: {}".format(object_method_name, object_fully_qualified_name))
-                    return str_error, candidate_images
-                step = {}
-                step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_CLASS] = object_fully_qualified_name
-                step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_METHOD] = object_method_name
-                step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS] = []
-                method_definition_arguments_names = method.__code__.co_varnames[:method.__code__.co_argcount]
-                for narg in range(1, len(method_definition_arguments_names)):
-                    argument = {}
-                    argument_name = method_definition_arguments_names[narg]
-                    argument_value = saved_args[argument_name]
-                    argument[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS_NAME] = argument_name # first is self
-                    argument[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS_VALUE] = argument_value
-                    step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS].append(argument)
-                step[processes_defs_processes.PROCESS_SRC_REPORT] = report
-                with open(self.digitizing_report_file_path, "r+") as file:
-                    data = json.load(file)
-                    data[defs_processes.DIGITIZING_REPORT_STEPS].append(step)
-                    file.seek(0)
-                    json.dump(data, file, indent=4)
+        # report = self.object_point_by_id[self.point_id].get_report()
+        # # self.debugging_digitizing_in_process = False
+        # if not self.debugging_digitizing_in_process:
+        #     if self.digitizing_parameters[defs_processes.PROCESS_FUNCTION_SET_DIGITALIZING_PARAMETERS_PARAMETER_SAVE_REPORT]:
+        #         # add steep
+        #         object_fully_qualified_name = type(self).__module__
+        #         object_fully_qualified_name_lower = object_fully_qualified_name.lower()
+        #         self.update_objects_fully_qualified_names()
+        #         object = self.object_by_fully_qualified_name[object_fully_qualified_name_lower]
+        #         if object is None:
+        #             str_error = ("None object: {}".format(object_fully_qualified_name))
+        #             return str_error, candidate_images
+        #         # object_method_name = self.add_object_point_from_object_space.__name__
+        #         # object_method_name_caller = sys._getframe(1).f_code.co_name
+        #         object_method_name = sys._getframe(0).f_code.co_name
+        #         method = None
+        #         try:
+        #             method = getattr(object, object_method_name)
+        #         except AttributeError as e:
+        #             str_error = ("\nError: {}".format(str(e)))
+        #             return str_error, candidate_images
+        #         if method is None:
+        #             str_error = (
+        #                 "No found method: {} in object: {}".format(object_method_name, object_fully_qualified_name))
+        #             return str_error, candidate_images
+        #         step = {}
+        #         step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_CLASS] = object_fully_qualified_name
+        #         step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_METHOD] = object_method_name
+        #         step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS] = []
+        #         method_definition_arguments_names = method.__code__.co_varnames[:method.__code__.co_argcount]
+        #         for narg in range(1, len(method_definition_arguments_names)):
+        #             argument = {}
+        #             argument_name = method_definition_arguments_names[narg]
+        #             argument_value = saved_args[argument_name]
+        #             argument[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS_NAME] = argument_name # first is self
+        #             argument[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS_VALUE] = argument_value
+        #             step[processes_defs_processes.PROCESS_SRC_ATTRIBUTE_ARGUMENTS].append(argument)
+        #         step[processes_defs_processes.PROCESS_SRC_REPORT] = report
+        #         with open(self.digitizing_report_file_path, "r+") as file:
+        #             data = json.load(file)
+        #             data[defs_processes.DIGITIZING_REPORT_STEPS].append(step)
+        #             file.seek(0)
+        #             json.dump(data, file, indent=4)
         return str_error, candidate_images
 
     def import_from_json_content(self,
