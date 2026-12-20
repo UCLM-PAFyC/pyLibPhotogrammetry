@@ -4699,7 +4699,7 @@ class ProjectPhotogrammetry(Project):
                                                   project_crs_id, images_crs_id, gcps_crs_id)
         if str_error:
             str_error = ('Importing from Agisoft Metashape XML file: {}\nError:\n{}'.format(xml_file_path,
-                                                                                            str_aux_error))
+                                                                                            str_error))
             return str_error, end_date_time, log
         # store in db metashape markers xml
         crss_values_as_dict = {}
@@ -4829,14 +4829,14 @@ class ProjectPhotogrammetry(Project):
         # images files, images_path
         str_error = self.add_image_files(images_files, self.dialog)
         if str_error:
-            str_error += ('Adding image files to project:\n{}\nError:\n{}'.
+            str_error = ('Adding image files to project:\n{}\nError:\n{}'.
                          format(self.file_path, str_error))
             return str_error, end_date_time, log
         # undistorted images files, undistorted_images_path
         if len(undistorted_images_files) > 0:
             str_error = self.add_undistort_image_files(undistorted_images_files, self.dialog)
             if str_error:
-                str_error += ('Adding undistorted image files to project:\n{}\nError:\n{}'.
+                str_error = ('Adding undistorted image files to project:\n{}\nError:\n{}'.
                               format(self.file_path, str_error))
                 return str_error, end_date_time, log
         end_date_time = datetime.now()

@@ -753,9 +753,11 @@ class SensorMetashape(Sensor):
             return str_error
         propierty_element = xml_element[defs_msm.METASHAPE_MARKERS_XML_SENSOR_PROPERTY_TAG]
         if not isinstance(propierty_element, list):
-            str_error = ('Element: {} in sensor in metashape markers XML file:\n{}\nmust be a list'.
-                         format(defs_msm.METASHAPE_MARKERS_XML_SENSOR_PROPERTY_TAG, self.at_block.file_path))
-            return str_error
+            if not isinstance(propierty_element, dict):
+                str_error = ('Element: {} in sensor in metashape markers XML file:\n{}\nmust be a list or a dictionary'.
+                             format(defs_msm.METASHAPE_MARKERS_XML_SENSOR_PROPERTY_TAG, self.at_block.file_path))
+                return str_error
+            propierty_element = [propierty_element]
         for i in range(len(propierty_element)):
             propierty = propierty_element[i]
             if not isinstance(propierty, dict):
