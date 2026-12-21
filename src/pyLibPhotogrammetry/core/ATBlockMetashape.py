@@ -765,7 +765,7 @@ class ATBlockMetashape(ATBlock):
             str_error = ('Reading element: {} in chunk in metashape markers XML file:\n{}\nCRS is not valid'.
                          format(defs_msm.METASHAPE_MARKERS_XML_REFERENCE_TAG, self.file_path))
             return str_error
-        str_error, reference_crs_is_geographic = self.project.crs_tools.get_crs_is_geographic(crs_id)
+        str_error, reference_crs_is_geographic = self.project.crs_tools.is_geographic(crs_id)
         if str_error:
             str_error = ('Reading element: {} in chunk in metashape markers XML file:\n{}'
                          '\nerror getting if CRS reference is geographic:\n{}'.
