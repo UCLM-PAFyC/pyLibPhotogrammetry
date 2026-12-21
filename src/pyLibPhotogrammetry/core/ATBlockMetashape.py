@@ -538,6 +538,7 @@ class ATBlockMetashape(ATBlock):
         self.sensors_to_object_outliers_camera_ids_before_lsa = outliers_camera_ids_before_lsa
         self.sensors_to_object_outliers_camera_ids = outliers_camera_ids
         return str_error, position, std_position, image_position_backward_error_by_camera_id
+
     def get_candidate_images_from_object_space(self,
                                                point_coordinates,
                                                crs_id,
@@ -595,6 +596,8 @@ class ATBlockMetashape(ATBlock):
             if tc is not None:
                 tc_aux = tc
             str_error, position_chunk = self.from_coordinates_object_to_chunk(self.crs_id, [fc, sc, tc_aux])
+            if camera.label == 'GOPROF1_GX010023_000003011':
+                yo = 1
             if str_error:
                 str_aux_error = ("\nFor point: ({:.3f, :.3f, :.3f}".format(fc, sc, tc_aux))
                 str_aux_error += (
@@ -608,6 +611,9 @@ class ATBlockMetashape(ATBlock):
             if str_error:
                 str_error = ("Getting position in image: {}\nError:\n{}".format(camera.label, str_error))
                 return str_error, candidate_images
+            if (not within or not withinAfterUndistortion
+                    or position_image is None or position_undistorted_image is None):
+                continue
             column = position_image[0]
             row = position_image[1]
             sensor = self.sensor_by_id[camera.sensor_id]
@@ -758,6 +764,17 @@ class ATBlockMetashape(ATBlock):
         if crs_id is None or not crs_id:
             str_error = ('Reading element: {} in chunk in metashape markers XML file:\n{}\nCRS is not valid'.
                          format(defs_msm.METASHAPE_MARKERS_XML_REFERENCE_TAG, self.file_path))
+            return str_error
+        str_error, reference_crs_is_geographic = self.project.crs_tools.get_crs_is_geographic(crs_id)
+        if str_error:
+            str_error = ('Reading element: {} in chunk in metashape markers XML file:\n{}'
+                         '\nerror getting if CRS reference is geographic:\n{}'.
+                         format(defs_msm.METASHAPE_MARKERS_XML_REFERENCE_TAG, self.file_path, str_error))
+            return str_error
+        if reference_crs_is_geographic:
+            str_error = ('Reading element: {} in chunk in metashape markers XML file:\n{}'
+                         '\nReference CRS cant be geographic and is:\n{}'.
+                         format(defs_msm.METASHAPE_MARKERS_XML_REFERENCE_TAG, self.file_path, crs_id))
             return str_error
         crs_geo2d_id = self.project.crs_tools.get_crs_geo2d_for_crs(crs_id)
         if crs_geo2d_id is None:
@@ -1352,6 +1369,9 @@ class ATBlockMetashape(ATBlock):
             if str_error:
                 str_error = ("Getting position in image: {}\nError:\n{}".format(camera.label, str_error))
                 return str_error, content
+            if (not within or not withinAfterUndistortion
+                    or position_image is None or position_undistorted_image is None):
+                continue
             column = position_image[0]
             row = position_image[1]
             sensor = self.sensor_by_id[camera.sensor_id]
