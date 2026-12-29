@@ -4129,6 +4129,7 @@ class ProjectPhotogrammetry(Project):
         content += ('\n- Tolerance outliers image space : {:.1f}, pixels'.format(image_space_tolerance))
         measure_by_image_label_by_point_id = {}
         code_by_point_id = {}
+        type_by_point_id = {}
         field_names = None
         point_code_max_length = 0
         if (input_file_format.casefold()
@@ -4187,7 +4188,7 @@ class ProjectPhotogrammetry(Project):
                         except ValueError:
                             msg_error = (
                                 'Invalid float field value: {} reading line {} in input file:\n{}'
-                                .format(values[i].trimmed(), str(count), input_file_path))
+                                .format(str(values[i]).trimmed(), str(count), input_file_path))
                             str_error = ('Process: {}, parameter: {}:\n{}'.
                                          format(name,
                                                 defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
@@ -4219,11 +4220,112 @@ class ProjectPhotogrammetry(Project):
                                             defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
                                             msg_error))
                         return str_error, end_date_time, log
+                if not point_id in type_by_point_id:
+                    type_by_point_id[point_id] = point_type
+                else:
+                    if point_type.casefold() != type_by_point_id[point_id].casefold():
+                        msg_error = (
+                            'Type value: {} different from previous reading line {} in input file:\n{}'
+                            .format(point_code, str(count), input_file_path))
+                        str_error = ('Process: {}, parameter: {}:\n{}'.
+                                     format(name,
+                                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
+                                            msg_error))
+                        return str_error, end_date_time, log
                 if len(point_code) > point_code_max_length:
                     point_code_max_length = len(point_code)
         elif (input_file_format.casefold()
-                == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1.casefold()):
-            yo = 1
+                == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2.casefold()):
+            data = None
+            try:
+                with open(input_file_path, "r", encoding="utf-8") as file:
+                    data = json.load(file)
+                    # if not isinstance(data, dict):
+                    #     raise ValueError("JSON root is not a dictionary.")
+                    if not isinstance(data, list):
+                        raise ValueError("JSON root is not a list.")
+            except FileNotFoundError:
+                str_error = (f"Error: The file '{input_file_path}' was not found.")
+                return str_error, end_date_time, log
+            except json.JSONDecodeError as e:
+                str_error = (f"Error: Invalid JSON syntax at line {e.lineno}, column {e.colno}.")
+                return str_error, end_date_time, log
+            except PermissionError:
+                str_error = (f"Error: Permission denied when reading '{input_file_path}'.")
+                return str_error, end_date_time, log
+            except Exception as e:
+                str_error = (f"An unexpected error occurred: {e}")
+                return str_error, end_date_time, log
+            field_names = defs_processes.process_function_images_to_object_fields_by_format[
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2]
+            for j in range(len(data)):
+                values = data[j]
+                for i in range(len(field_names)):
+                    field_name = field_names[i]
+                    if not field_name in values:
+                        str_error = ('Not found field: {} in JSON file:\n{}\nat element number: {}'
+                                     .format(field_name, input_file_path, str(j)))
+                        return str_error, end_date_time, log
+
+                    # if field_name == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_POINT_TYPE:
+                    #     values[field_names[i]] = 'No type'
+                    #     continue
+                    value = str(values[field_name]).strip()
+                    if (field_name == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN
+                        or field_name == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW):
+                        try:
+                            value = float(value)
+                        except ValueError:
+                            msg_error = (
+                                'Invalid float field value: {} reading element {} in input file:\n{}'
+                                .format(str(values[field_name]).trimmed(), str(j), input_file_path))
+                            str_error = ('Process: {}, parameter: {}:\n{}'.
+                                         format(name,
+                                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
+                                                msg_error))
+                            return str_error, end_date_time, log
+                    values[field_name] = value
+                point_id = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_ID]
+                image_label = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_LABEL]
+                point_code = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_CODE]
+                point_type = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_TYPE]
+                column = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN]
+                row = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW]
+                point_type = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_TYPE]
+                camera = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_CAMERA]
+                if not point_id in measure_by_image_label_by_point_id:
+                    measure_by_image_label_by_point_id[point_id] = {}
+                measure_by_image_label_by_point_id[point_id][image_label] = {}
+                measure_by_image_label_by_point_id[point_id][image_label][
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_COLUMN]= column
+                measure_by_image_label_by_point_id[point_id][image_label][
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_ROW] = row
+                if not point_id in code_by_point_id:
+                    code_by_point_id[point_id] = point_code
+                else:
+                    if point_code.casefold() != code_by_point_id[point_id].casefold():
+                        msg_error = (
+                            'Code value: {} different from previous reading element {} in input file:\n{}'
+                            .format(point_code, str(j), input_file_path))
+                        str_error = ('Process: {}, parameter: {}:\n{}'.
+                                     format(name,
+                                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
+                                            msg_error))
+                        return str_error, end_date_time, log
+                if not point_id in type_by_point_id:
+                    type_by_point_id[point_id] = point_type
+                else:
+                    if point_type.casefold() != type_by_point_id[point_id].casefold():
+                        msg_error = (
+                            'Type value: {} different from previous reading element {} in input file:\n{}'
+                            .format(point_code, str(j), input_file_path))
+                        str_error = ('Process: {}, parameter: {}:\n{}'.
+                                     format(name,
+                                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
+                                            msg_error))
+                        return str_error, end_date_time, log
+                if len(point_code) > point_code_max_length:
+                    point_code_max_length = len(point_code)
         crs2d_precision_by_at_block_label = {}
         for at_block_label in self.at_block_by_label:
             at_block = self.at_block_by_label[at_block_label]
