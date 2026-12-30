@@ -4143,13 +4143,8 @@ class ProjectPhotogrammetry(Project):
                                     defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
                                     msg_error))
                 return str_error, end_date_time, log
-                field_names = defs_processes.process_function_images_to_object_fields_by_format[
-                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1]
-            if field_names is None:
-                str_error = ('Process: {} has a parameter: {}\ninvalid'.
-                             format(name,
-                                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_INPUT_FILE_FORMAT_LABEL))
-                return str_error, end_date_time, log
+            field_names = defs_processes.process_function_images_to_object_fields_by_format[
+                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1]
             count = 0
             for line in input_file:
                 count += 1
@@ -4168,7 +4163,7 @@ class ProjectPhotogrammetry(Project):
                                         defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL,
                                         msg_error))
                     return str_error, end_date_time, log
-                if len(field_names) != len(line_values):
+                if len(field_names) < len(line_values): # one more: object_type
                     msg_error = ('Invalid fields reading line {} in input file:\n{}'.format(str(count), input_file_path))
                     str_error = ('Process: {}, parameter: {}:\n{}'.
                                  format(name,
@@ -4177,6 +4172,7 @@ class ProjectPhotogrammetry(Project):
                     return str_error, end_date_time, log
                 values = {}
                 for i in range(len(field_names)):
+                    field_name = field_names[i]
                     if field_name == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_POINT_TYPE:
                         values[field_names[i]] = 'No type'
                         continue
@@ -4297,9 +4293,9 @@ class ProjectPhotogrammetry(Project):
                     measure_by_image_label_by_point_id[point_id] = {}
                 measure_by_image_label_by_point_id[point_id][image_label] = {}
                 measure_by_image_label_by_point_id[point_id][image_label][
-                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_COLUMN]= column
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN]= column
                 measure_by_image_label_by_point_id[point_id][image_label][
-                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_ROW] = row
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW] = row
                 if not point_id in code_by_point_id:
                     code_by_point_id[point_id] = point_code
                 else:
@@ -4361,17 +4357,29 @@ class ProjectPhotogrammetry(Project):
                         = number_of_images_measured_by_at_block_label[at_block_label] + 1
                     camera_by_image_label[image_label] = camera
                     at_block_label_by_image_label[image_label] = at_block_label
-                    column = measure_by_image_label[image_label][
-                        defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FIELD_IMAGE_COLUMN]
-                    row = measure_by_image_label[image_label][
-                        defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FIELD_IMAGE_ROW]
+                    column = None
+                    row = None
+                    if (input_file_format.casefold()
+                            == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1.casefold()):
+                        column = measure_by_image_label[image_label][
+                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_COLUMN]
+                        row = measure_by_image_label[image_label][
+                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_ROW]
+                    elif (input_file_format.casefold()
+                            == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2.casefold()):
+                        column = measure_by_image_label[image_label][
+                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN]
+                        row = measure_by_image_label[image_label][
+                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW]
                     image_measured_coordinates_by_camera_id_by_block_label[at_block_label][camera.id] = [column, row]
             content += "\n- Point .........................: "
             content += point_id
             log_point = {}
             point_code = code_by_point_id[point_id]
+            point_type = type_by_point_id[point_id]
             # log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_ID] = point_id
             log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_CODE] = point_code
+            log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_TYPE] = point_type
             log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS] = {}
             for at_block_label in image_measured_coordinates_by_camera_id_by_block_label:
                 content += "\n  - AT Block ....................: "
@@ -4532,6 +4540,15 @@ class ProjectPhotogrammetry(Project):
                     defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINT_CODE]
                 field[defs_gdal.FIELD_VALUE_TAG] = point[
                     defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_CODE]
+                feature.append(field)
+                field = {}
+                field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINT_TYPE
+                field[defs_gdal.FIELD_TYPE_TAG] \
+                    = defs_processes.process_function_images_to_object_fields_by_layer[
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LAYER_NAME][
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINT_TYPE]
+                field[defs_gdal.FIELD_VALUE_TAG] = point[
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINT_TYPE]
                 feature.append(field)
                 field = {}
                 field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_PHOTOGRAMMETRY_PROJECT_FILE

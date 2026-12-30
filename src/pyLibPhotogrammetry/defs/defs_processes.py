@@ -106,7 +106,7 @@ process_function_images_to_object_fields_format_1.append(PROCESS_FUNCTION_IMAGES
 process_function_images_to_object_fields_format_1.append(PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_POINT_TYPE)
 process_function_images_to_object_fields_by_format[PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1] \
     = process_function_images_to_object_fields_format_1
-PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2 = "JSON(dictionaries list): id, image_id,code,boe_code,column,row,camera"
+PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2 = "JSON(dictionaries list):id,image_id,code,boe_code,column,row,camera"
 PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_ID = "id"
 PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_LABEL = "image_id"
 PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_CODE = "code"
