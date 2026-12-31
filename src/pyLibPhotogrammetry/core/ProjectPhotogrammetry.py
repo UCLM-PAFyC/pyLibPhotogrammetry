@@ -4436,6 +4436,7 @@ class ProjectPhotogrammetry(Project):
                 log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_CODE] = point_code
                 log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_TYPE] = point_type
                 log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS] = {}
+                valid_solution = True
                 for at_block_label in image_measured_coordinates_by_camera_id_by_block_label:
                     content_aux = "\n  - AT Block ....................: "
                     content_aux += at_block_label
@@ -4456,7 +4457,8 @@ class ProjectPhotogrammetry(Project):
                                                           use_distortion, use_ppa,
                                                           image_space_tolerance)
                     if str_error:
-                        return str_error, end_date_time, log
+                        continue
+                        # return str_error, end_date_time, log
                     outliers_camera_ids = at_block.sensors_to_object_outliers_camera_ids
                     outliers_measure_by_image_label = {}
                     number_of_inliers = 0
@@ -4509,7 +4511,7 @@ class ProjectPhotogrammetry(Project):
                     crs2d_precision = crs2d_precision_by_at_block_label[at_block_label]
                     content_aux += "\n                                        "
                     if crs2d_precision == 4:
-                        content_aux += "       X.GCPsCRS       Y.GCPsCRS       H.GCPsCRS"
+                        content_aux += "       X.GCPsCRS      Y.GCPsCRS      H.GCPsCRS"
                     else:
                         content_aux += "    Long.GCPsCRS     Lat.GCPsCRS       H.GCPsCRS"
                     content_aux += "\n    - Computed coordinates ......: "
@@ -4523,6 +4525,7 @@ class ProjectPhotogrammetry(Project):
                     content_aux += ("{:15.4f}".format(position[2]))
                     if number_of_inliers < minimun_number_of_inliers:
                         content_aux += " **** invalid solution"
+                        valid_solution = False
                     content_aux += "\n    - Std computed coordinates ..: "
                     content_aux += ('').ljust(point_code_max_length)
                     if crs2d_precision == 9:
@@ -4545,10 +4548,12 @@ class ProjectPhotogrammetry(Project):
                     content += content_aux
                     output_file.write(content_aux)
                     output_file.flush()
-                    if len(outliers_measure_by_image_label) > 0 and new_detections_from_outliers:
-                        measure_by_image_label_by_point_id_iterations.append(outliers_measure_by_image_label)
+                    if number_of_inliers >= minimun_number_of_inliers: # for no loop with all measures outliers
+                        if len(outliers_measure_by_image_label) > 0 and new_detections_from_outliers:
+                            measure_by_image_label_by_point_id_iterations.append(outliers_measure_by_image_label)
                     n_iter += 1
-                log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS][point_id] = log_point
+                if valid_solution:
+                    log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS][point_id] = log_point
         try:
             output_file.close()
         except Exception as e:
