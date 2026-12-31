@@ -21,21 +21,21 @@
             "description": "Input ascii file",
             "mandatory": true,
             "output": false,
-            "value": "D:/PhotogrammetryToolsProjects/AG-MAPPING/TEST4/data/detections_id_image_code_column_row.txt",
+            "value": "D:/PhotogrammetryToolsProjects/AG-MAPPING/20261109_NAVAJA/data/20261216/gopro_rev_full.json",
             "type": "file",
             "file_mode": "read",
             "domain": [
-                ".txt"
+                ".txt",".json"
             ],
             "output_format": "{:s}"
         },
         {
             "label": "Input file format",
             "argparser": "",
-            "description": "A valid input ascii file format.\nExamples:\nPointId,ImageId,PointCode,Column,Row",
+            "description": "A valid input ascii/json file format.\nExamples:\nASCII(txt): PointId,ImageId,PointCode,Column,Row\nJSON(dictionaries list): id, image_id,code,boe_code,column,row,camera",
             "mandatory": true,
             "output": false,
-            "value": "PointId,ImageId,PointCode,Column,Row",
+            "value": "JSON(dictionaries list):id,image_id,code,boe_code,column,row,camera",
             "type": "string",
             "output_format": "{:>s}"
         },
@@ -64,6 +64,16 @@
             "output_format": "{:>10s}"
         },
         {
+            "label": "Try get new detections from outliers",
+            "argparser": "",
+            "description": "Try get new detections from outliers",
+            "mandatory": true,
+            "output": false,
+            "value": true,
+            "type": "boolean",
+            "output_format": "{:>10s}"
+        },
+        {
             "label": "Image space tolerance",
             "argparser": "shadows_maximum_reflectance",
             "description": "Image space tolerance for outliers detection, in pixels",
@@ -83,7 +93,7 @@
             "description": "Output file path for results report",
             "mandatory": true,
             "output": true,
-            "value": "D:/PhotogrammetryToolsProjects/AG-MAPPING/TEST4/output/image_to_object_results.txt",
+            "value": "D:/PhotogrammetryToolsProjects/AG-MAPPING/20261109_NAVAJA/output/image_to_object_results_20261216.txt",
             "type": "file",
             "file_mode": "write",
             "domain": [
@@ -98,7 +108,7 @@
             "mandatory": true,
             "output": true,
             "value": {
-                "file_path": "D:/PhotogrammetryToolsProjects/AG-MAPPING/TEST4/output/image_to_object_results_kk.gpkg",
+                "file_path": "D:/PhotogrammetryToolsProjects/AG-MAPPING/20261109_NAVAJA/output/image_to_object_results_20261216.gpkg",
                 "layer_name": "test4_features_detected_kk",
                 "layer_geometry_type": [
                     "point",

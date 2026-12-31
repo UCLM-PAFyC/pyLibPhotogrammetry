@@ -4117,6 +4117,7 @@ class ProjectPhotogrammetry(Project):
                                 defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_VECTOR_LAYER))
             return str_error, end_date_time, log
         vector_layer_layer_name = os.path.normpath(vector_layer_as_dict[defs_pars.TAG_LAYER_NAME])
+        minimun_number_of_inliers = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_MINIMUM_NUMBER_OF_INLIERS
         # update exisiting file
         # if os.path.exists(geojson_output_file_path):
         #     os.remove(geojson_output_file_path)
@@ -4165,6 +4166,7 @@ class ProjectPhotogrammetry(Project):
         else:
             content_aux += 'False'
         content_aux += ('\n- Tolerance outliers image space : {:.1f}, pixels'.format(image_space_tolerance))
+        content_aux += ('\n- Minimum number of inliers .....: {}'.format(str(minimun_number_of_inliers)))
         content = content_aux
         output_file.write(content_aux)
         output_file.flush()
@@ -4379,142 +4381,174 @@ class ProjectPhotogrammetry(Project):
         log = {}
         log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS] = {}
         for point_id in measure_by_image_label_by_point_id:
-            measure_by_image_label = measure_by_image_label_by_point_id[point_id]
-            at_block_label_by_image_label = {}
-            camera_by_image_label = {}
-            at_block_labels = []
-            number_of_images_measured_by_at_block_label = {}
-            image_measured_coordinates_by_camera_id_by_block_label = {}
-            for image_label in measure_by_image_label:
-                for at_block_label in self.at_block_by_label:
-                    at_block = self.at_block_by_label[at_block_label]
-                    camera = at_block.get_camera_from_image_label(image_label)
-                    if camera == None:
-                        continue
-                    if not at_block_label in at_block_labels:
-                        image_measured_coordinates_by_camera_id_by_block_label[at_block_label]= {}
-                        at_block_labels.append(at_block_label)
-                        number_of_images_measured_by_at_block_label[at_block_label] = 0
-                    number_of_images_measured_by_at_block_label[at_block_label] \
-                        = number_of_images_measured_by_at_block_label[at_block_label] + 1
-                    camera_by_image_label[image_label] = camera
-                    at_block_label_by_image_label[image_label] = at_block_label
-                    column = None
-                    row = None
-                    if (input_file_format.casefold()
-                            == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1.casefold()):
-                        column = measure_by_image_label[image_label][
-                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_COLUMN]
-                        row = measure_by_image_label[image_label][
-                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_ROW]
-                    elif (input_file_format.casefold()
-                            == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2.casefold()):
-                        column = measure_by_image_label[image_label][
-                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN]
-                        row = measure_by_image_label[image_label][
-                            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW]
-                    image_measured_coordinates_by_camera_id_by_block_label[at_block_label][camera.id] = [column, row]
-            content_aux = "\n- Point .........................: "
-            content_aux += point_id
-            content += content_aux
-            output_file.write(content_aux)
-            output_file.flush()
-            log_point = {}
             point_code = code_by_point_id[point_id]
             point_type = type_by_point_id[point_id]
-            # log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_ID] = point_id
-            log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_CODE] = point_code
-            log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_TYPE] = point_type
-            log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS] = {}
-            for at_block_label in image_measured_coordinates_by_camera_id_by_block_label:
-                content_aux = "\n  - AT Block ....................: "
-                content_aux += at_block_label
-                if number_of_images_measured_by_at_block_label[at_block_label] < 2:
-                    content_aux += "\n    The point has not been measured in the minimum number of images"
-                    continue
-                at_block = self.at_block_by_label[at_block_label]
-                compute_backward_camera_coordinates = True
-                use_distortion = True
-                use_ppa = True
-                image_measured_coordinates_by_camera_id \
-                    = image_measured_coordinates_by_camera_id_by_block_label[at_block_label]
-                str_error, position, std_position, image_position_backward_error_by_camera_id \
-                    = at_block.from_sensors_to_object(image_measured_coordinates_by_camera_id,
-                                                      # at_block.crs_id,
-                                                      self.crs_id,
-                                                      compute_backward_camera_coordinates,
-                                                      use_distortion, use_ppa,
-                                                      image_space_tolerance)
-                if str_error:
-                    return str_error, end_date_time, log
-                outliers_camera_ids = at_block.sensors_to_object_outliers_camera_ids
-                crs2d_precision = crs2d_precision_by_at_block_label[at_block_label]
-                content_aux += "\n                                        "
-                if crs2d_precision == 4:
-                    content_aux += "      X.GCPsCRS      Y.GCPsCRS      H.GCPsCRS"
-                else:
-                    content_aux += "   Long.GCPsCRS    Lat.GCPsCRS      H.GCPsCRS"
-                content_aux += "\n    - Computed coordinates ......: "
-                content_aux += ('').ljust(point_code_max_length)
-                if crs2d_precision == 9:
-                    content_aux += ("{:15.9f}".format(position[0]))
-                    content_aux += ("{:15.9f}".format(position[1]))
-                else:
-                    content_aux += ("{:15.4f}".format(position[0]))
-                    content_aux += ("{:15.4f}".format(position[1]))
-                content_aux += ("{:15.4f}".format(position[2]))
-                content_aux += "\n    - Std computed coordinates ..: "
-                content_aux += ('').ljust(point_code_max_length)
-                if crs2d_precision == 9:
-                    content_aux += ("{:15.9f}".format(std_position[0]))
-                    content_aux += ("{:15.9f}".format(std_position[1]))
-                else:
-                    content_aux += ("{:15.4f}".format(std_position[0]))
-                    content_aux += ("{:15.4f}".format(std_position[1]))
-                content_aux += ("{:15.4f}".format(std_position[2]))
-                content_aux += "\n     ColumnM        RowM     ColumnC        RowC      ErrorC      ErrorR     Error2d  Image"
-                log_at_block = {}
-                log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_OBJECT_SPACE_COORDINATES] \
-                    = [position[0], position[1], position[2]]
-                log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_OBJECT_SPACE_COORDINATES_STD]\
-                    = [std_position[0], std_position[1], std_position[2]]
-                log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGES_LABEL] = {}
-                for camera_id in image_position_backward_error_by_camera_id:
-                    measured = image_measured_coordinates_by_camera_id[camera_id]
-                    error_computed = image_position_backward_error_by_camera_id[camera_id]
-                    error_c = error_computed[0]
-                    error_r = error_computed[1]
-                    error_2d = np.sqrt(error_c ** 2 + error_r ** 2)
-                    camera = at_block.camera_by_id[camera_id]
-                    content_aux += '\n{:12.2f}'.format(measured[0])
-                    content_aux += '{:12.2f}'.format(measured[1])
-                    content_aux += '{:12.2f}'.format(measured[0] - error_c)
-                    content_aux += '{:12.2f}'.format(measured[1] - error_r)
-                    content_aux += '{:12.2f}'.format(error_c)
-                    content_aux += '{:12.2f}'.format(error_r)
-                    content_aux += '{:12.2f}'.format(error_2d)
-                    content_aux += '  {:s}'.format(camera.label)
-                    detected_outlier = False
-                    if camera_id in outliers_camera_ids:
-                        content_aux += ' **** outlier detected'
-                        detected_outlier = True
-                    log_image = {}
-                    log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_MEASURED_COORDINATES] \
-                        = measured
-                    log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_COMPUTED_COORDINATES] \
-                        = [measured[0] - error_c, measured[1] - error_r]
-                    log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_COMPUTED_COORDINATES_ERROR] \
-                        = error_computed
-                    log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_MEASURED_DETECTED_OUTLIER] \
-                        = detected_outlier
-                    log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGES_LABEL][camera.label] \
-                        = log_image
-                log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS][at_block_label] \
-                    = log_at_block
+            measure_by_image_label_by_point_id_iterations = []
+            measure_by_image_label_by_point_id_iterations.append(measure_by_image_label_by_point_id[point_id])
+            n_iter = 0
+            while len(measure_by_image_label_by_point_id_iterations) > n_iter:
+                if len(measure_by_image_label_by_point_id_iterations[n_iter]) < minimun_number_of_inliers: # minimum 3 images
+                    break
+                if n_iter > 0:
+                    point_id += ('_' + str(n_iter))
+                measure_by_image_label = measure_by_image_label_by_point_id_iterations[n_iter]
+                at_block_label_by_image_label = {}
+                camera_by_image_label = {}
+                at_block_labels = []
+                number_of_images_measured_by_at_block_label = {}
+                image_measured_coordinates_by_camera_id_by_block_label = {}
+                for image_label in measure_by_image_label:
+                    for at_block_label in self.at_block_by_label:
+                        at_block = self.at_block_by_label[at_block_label]
+                        camera = at_block.get_camera_from_image_label(image_label)
+                        if camera == None:
+                            continue
+                        if not at_block_label in at_block_labels:
+                            image_measured_coordinates_by_camera_id_by_block_label[at_block_label]= {}
+                            at_block_labels.append(at_block_label)
+                            number_of_images_measured_by_at_block_label[at_block_label] = 0
+                        number_of_images_measured_by_at_block_label[at_block_label] \
+                            = number_of_images_measured_by_at_block_label[at_block_label] + 1
+                        camera_by_image_label[image_label] = camera
+                        at_block_label_by_image_label[image_label] = at_block_label
+                        column = None
+                        row = None
+                        if (input_file_format.casefold()
+                                == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1.casefold()):
+                            column = measure_by_image_label[image_label][
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_COLUMN]
+                            row = measure_by_image_label[image_label][
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_ROW]
+                        elif (input_file_format.casefold()
+                                == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2.casefold()):
+                            column = measure_by_image_label[image_label][
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN]
+                            row = measure_by_image_label[image_label][
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW]
+                        image_measured_coordinates_by_camera_id_by_block_label[at_block_label][camera.id] = [column, row]
+                content_aux = "\n- Point .........................: "
+                content_aux += point_id
                 content += content_aux
                 output_file.write(content_aux)
                 output_file.flush()
-            log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS][point_id] = log_point
+                log_point = {}
+                # log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_ID] = point_id
+                log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_CODE] = point_code
+                log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_TYPE] = point_type
+                log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS] = {}
+                for at_block_label in image_measured_coordinates_by_camera_id_by_block_label:
+                    content_aux = "\n  - AT Block ....................: "
+                    content_aux += at_block_label
+                    if number_of_images_measured_by_at_block_label[at_block_label] < 2:
+                        content_aux += "\n    The point has not been measured in the minimum number of images"
+                        continue
+                    at_block = self.at_block_by_label[at_block_label]
+                    compute_backward_camera_coordinates = True
+                    use_distortion = True
+                    use_ppa = True
+                    image_measured_coordinates_by_camera_id \
+                        = image_measured_coordinates_by_camera_id_by_block_label[at_block_label]
+                    str_error, position, std_position, image_position_backward_error_by_camera_id \
+                        = at_block.from_sensors_to_object(image_measured_coordinates_by_camera_id,
+                                                          # at_block.crs_id,
+                                                          self.crs_id,
+                                                          compute_backward_camera_coordinates,
+                                                          use_distortion, use_ppa,
+                                                          image_space_tolerance)
+                    if str_error:
+                        return str_error, end_date_time, log
+                    outliers_camera_ids = at_block.sensors_to_object_outliers_camera_ids
+                    outliers_measure_by_image_label = {}
+                    number_of_inliers = 0
+                    log_images = {}
+                    content_aux_images = ''
+                    for camera_id in image_position_backward_error_by_camera_id:
+                        measured = image_measured_coordinates_by_camera_id[camera_id]
+                        error_computed = image_position_backward_error_by_camera_id[camera_id]
+                        error_c = error_computed[0]
+                        error_r = error_computed[1]
+                        error_2d = np.sqrt(error_c ** 2 + error_r ** 2)
+                        camera = at_block.camera_by_id[camera_id]
+                        content_aux_images += '\n{:12.2f}'.format(measured[0])
+                        content_aux_images += '{:12.2f}'.format(measured[1])
+                        content_aux_images += '{:12.2f}'.format(measured[0] - error_c)
+                        content_aux_images += '{:12.2f}'.format(measured[1] - error_r)
+                        content_aux_images += '{:12.2f}'.format(error_c)
+                        content_aux_images += '{:12.2f}'.format(error_r)
+                        content_aux_images += '{:12.2f}'.format(error_2d)
+                        content_aux_images += '  {:s}'.format(camera.label)
+                        detected_outlier = False
+                        if camera_id in outliers_camera_ids:
+                            content_aux_images += ' **** outlier detected'
+                            detected_outlier = True
+                            outliers_measure_by_image_label[camera.label] = {}
+                            if (input_file_format.casefold()
+                                    == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1.casefold()):
+                                outliers_measure_by_image_label[camera.label][
+                                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_COLUMN] = measured[0]
+                                outliers_measure_by_image_label[camera.label][
+                                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_1_FIELD_IMAGE_ROW] = measured[1]
+                            elif (input_file_format.casefold()
+                                  == defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2.casefold()):
+                                outliers_measure_by_image_label[camera.label][
+                                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_COLUMN] = measured[0]
+                                outliers_measure_by_image_label[camera.label][
+                                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW] = measured[1]
+                        else:
+                            number_of_inliers += 1
+                        log_image = {}
+                        log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_MEASURED_COORDINATES] \
+                            = measured
+                        log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_COMPUTED_COORDINATES] \
+                            = [measured[0] - error_c, measured[1] - error_r]
+                        log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_COMPUTED_COORDINATES_ERROR] \
+                            = error_computed
+                        log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_MEASURED_DETECTED_OUTLIER] \
+                            = detected_outlier
+                        log_images[camera.label] = log_image
+                    crs2d_precision = crs2d_precision_by_at_block_label[at_block_label]
+                    content_aux += "\n                                        "
+                    if crs2d_precision == 4:
+                        content_aux += "       X.GCPsCRS       Y.GCPsCRS       H.GCPsCRS"
+                    else:
+                        content_aux += "    Long.GCPsCRS     Lat.GCPsCRS       H.GCPsCRS"
+                    content_aux += "\n    - Computed coordinates ......: "
+                    content_aux += ('').ljust(point_code_max_length)
+                    if crs2d_precision == 9:
+                        content_aux += ("{:15.9f}".format(position[0]))
+                        content_aux += ("{:15.9f}".format(position[1]))
+                    else:
+                        content_aux += ("{:15.4f}".format(position[0]))
+                        content_aux += ("{:15.4f}".format(position[1]))
+                    content_aux += ("{:15.4f}".format(position[2]))
+                    if number_of_inliers < minimun_number_of_inliers:
+                        content_aux += " **** invalid solution"
+                    content_aux += "\n    - Std computed coordinates ..: "
+                    content_aux += ('').ljust(point_code_max_length)
+                    if crs2d_precision == 9:
+                        content_aux += ("{:15.9f}".format(std_position[0]))
+                        content_aux += ("{:15.9f}".format(std_position[1]))
+                    else:
+                        content_aux += ("{:15.4f}".format(std_position[0]))
+                        content_aux += ("{:15.4f}".format(std_position[1]))
+                    content_aux += ("{:15.4f}".format(std_position[2]))
+                    content_aux += "\n     ColumnM        RowM     ColumnC        RowC      ErrorC      ErrorR     Error2d  Image"
+                    content_aux += content_aux_images
+                    log_at_block = {}
+                    log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_OBJECT_SPACE_COORDINATES] \
+                        = [position[0], position[1], position[2]]
+                    log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_OBJECT_SPACE_COORDINATES_STD]\
+                        = [std_position[0], std_position[1], std_position[2]]
+                    log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGES_LABEL] = log_images
+                    log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS][at_block_label] \
+                        = log_at_block
+                    content += content_aux
+                    output_file.write(content_aux)
+                    output_file.flush()
+                    if len(outliers_measure_by_image_label) > 0 and new_detections_from_outliers:
+                        measure_by_image_label_by_point_id_iterations.append(outliers_measure_by_image_label)
+                    n_iter += 1
+                log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS][point_id] = log_point
         try:
             output_file.close()
         except Exception as e:

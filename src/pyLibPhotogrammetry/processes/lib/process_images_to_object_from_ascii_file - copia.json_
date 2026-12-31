@@ -64,6 +64,16 @@
             "output_format": "{:>10s}"
         },
         {
+            "label": "Try get new detections from outliers",
+            "argparser": "",
+            "description": "Try get new detections from outliers",
+            "mandatory": true,
+            "output": false,
+            "value": true,
+            "type": "boolean",
+            "output_format": "{:>10s}"
+        },
+        {
             "label": "Image space tolerance",
             "argparser": "shadows_maximum_reflectance",
             "description": "Image space tolerance for outliers detection, in pixels",
