@@ -4055,6 +4055,18 @@ class ProjectPhotogrammetry(Project):
         only_enabled_images = True
         if str_enabled.casefold() == 'false':
             only_enabled_images = False
+        if not (defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_NEW_DETECTIONS_FROM_OUTLIERS
+                in parameters_manager.parameters):
+            str_error = ('Process: {} does not have parameter: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_NEW_DETECTIONS_FROM_OUTLIERS))
+            return str_error, end_date_time, log
+        parameter_new_detections_from_outliers = parameters_manager.parameters[
+            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_NEW_DETECTIONS_FROM_OUTLIERS]
+        str_new_detections_from_outliers = str(parameter_new_detections_from_outliers)
+        new_detections_from_outliers = True
+        if str_new_detections_from_outliers.casefold() == 'false':
+            new_detections_from_outliers = False
         if not (defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_FILE_LABEL
                 in parameters_manager.parameters):
             str_error = ('Process: {} does not have parameter: {}'.
@@ -4115,18 +4127,47 @@ class ProjectPhotogrammetry(Project):
         #                         defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_GEOJSON_OUTPUT_FILE_LABEL,
         #                         msg_error))
         #     return str_error, end_date_time, log
-        content  = 'IMAGES TO OBJECT FROM ASCII FILE'
-        content += '\n================================'
-        content += '\nProject definition: '
-        content += '\n- Name ..........................: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_NAME]
-        content += '\n- Author ........................: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_AUTHOR]
-        content += '\n- CRS id ........................: ' + self.crs_id
-        content += '\n  Projected CRS id ..............: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_PROJECTED_CRS]
-        content += '\n- Vertical CRS id ...............: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_VERTICAL_CRS]
+        output_file = None
+        try:
+            output_file = open(output_file_path, "w", encoding="utf-8")
+        except FileNotFoundError:
+            str_error = ("File does not exist:\n{}.".format(output_file_path))
+            end_date_time = datetime.now()
+            return str_error, end_date_time, log
+        except PermissionError:
+            str_error = ("Permission error for file:\n{}.".format(output_file_path))
+            end_date_time = datetime.now()
+            return str_error, end_date_time, log
+        except OSError as e:
+            str_error = ("Unexpected OS errorr for file:\n{}.".format(output_file_path))
+            end_date_time = datetime.now()
+            return str_error, end_date_time, log
+        content_aux  = 'IMAGES TO OBJECT FROM ASCII FILE'
+        content_aux += '\n================================'
+        content_aux += '\nProject definition: '
+        content_aux += '\n- Name ..........................: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_NAME]
+        content_aux += '\n- Author ........................: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_AUTHOR]
+        content_aux += '\n- CRS id ........................: ' + self.crs_id
+        content_aux += '\n  Projected CRS id ..............: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_PROJECTED_CRS]
+        content_aux += '\n- Vertical CRS id ...............: ' + self.project_definition[defs_project_definition.PROJECT_DEFINITIONS_TAG_VERTICAL_CRS]
         # content += '\n- Metashape markers xml file ....: ' + self.metashape_markers_xml_file
-        content += '\n- Number of AT Blocks ...........: ' + str(len(self.at_block_by_label))
-        content += '\n- Source file ...................: ' + input_file_path
-        content += ('\n- Tolerance outliers image space : {:.1f}, pixels'.format(image_space_tolerance))
+        content_aux += '\n- Number of AT Blocks ...........: ' + str(len(self.at_block_by_label))
+        content_aux += '\n- Source file path ..............: ' + input_file_path
+        content_aux += '\n- Source file format ............: ' + input_file_format
+        content_aux += '\n- Process only enabled images ...: '
+        if only_enabled_images:
+            content_aux += 'True'
+        else:
+            content_aux += 'False'
+        content_aux += '\n- New detections from outliers ..: '
+        if new_detections_from_outliers:
+            content_aux += 'True'
+        else:
+            content_aux += 'False'
+        content_aux += ('\n- Tolerance outliers image space : {:.1f}, pixels'.format(image_space_tolerance))
+        content = content_aux
+        output_file.write(content_aux)
+        output_file.flush()
         measure_by_image_label_by_point_id = {}
         code_by_point_id = {}
         type_by_point_id = {}
@@ -4289,6 +4330,7 @@ class ProjectPhotogrammetry(Project):
                 row = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW]
                 point_type = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_POINT_TYPE]
                 camera = values[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_CAMERA]
+                point_id = camera + '_' + point_id # id repeated by camera
                 if not point_id in measure_by_image_label_by_point_id:
                     measure_by_image_label_by_point_id[point_id] = {}
                 measure_by_image_label_by_point_id[point_id][image_label] = {}
@@ -4372,8 +4414,11 @@ class ProjectPhotogrammetry(Project):
                         row = measure_by_image_label[image_label][
                             defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_INPUT_FILE_FORMAT_2_FIELD_IMAGE_ROW]
                     image_measured_coordinates_by_camera_id_by_block_label[at_block_label][camera.id] = [column, row]
-            content += "\n- Point .........................: "
-            content += point_id
+            content_aux = "\n- Point .........................: "
+            content_aux += point_id
+            content += content_aux
+            output_file.write(content_aux)
+            output_file.flush()
             log_point = {}
             point_code = code_by_point_id[point_id]
             point_type = type_by_point_id[point_id]
@@ -4382,10 +4427,10 @@ class ProjectPhotogrammetry(Project):
             log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINT_TYPE] = point_type
             log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS] = {}
             for at_block_label in image_measured_coordinates_by_camera_id_by_block_label:
-                content += "\n  - AT Block ....................: "
-                content += at_block_label
+                content_aux = "\n  - AT Block ....................: "
+                content_aux += at_block_label
                 if number_of_images_measured_by_at_block_label[at_block_label] < 2:
-                    content += "\n    The point has not been measured in the minimum number of images"
+                    content_aux += "\n    The point has not been measured in the minimum number of images"
                     continue
                 at_block = self.at_block_by_label[at_block_label]
                 compute_backward_camera_coordinates = True
@@ -4404,30 +4449,30 @@ class ProjectPhotogrammetry(Project):
                     return str_error, end_date_time, log
                 outliers_camera_ids = at_block.sensors_to_object_outliers_camera_ids
                 crs2d_precision = crs2d_precision_by_at_block_label[at_block_label]
-                content += "\n                                        "
+                content_aux += "\n                                        "
                 if crs2d_precision == 4:
-                    content += "      X.GCPsCRS      Y.GCPsCRS      H.GCPsCRS"
+                    content_aux += "      X.GCPsCRS      Y.GCPsCRS      H.GCPsCRS"
                 else:
-                    content += "   Long.GCPsCRS    Lat.GCPsCRS      H.GCPsCRS"
-                content += "\n    - Computed coordinates ......: "
-                content += ('').ljust(point_code_max_length)
+                    content_aux += "   Long.GCPsCRS    Lat.GCPsCRS      H.GCPsCRS"
+                content_aux += "\n    - Computed coordinates ......: "
+                content_aux += ('').ljust(point_code_max_length)
                 if crs2d_precision == 9:
-                    content += ("{:15.9f}".format(position[0]))
-                    content += ("{:15.9f}".format(position[1]))
+                    content_aux += ("{:15.9f}".format(position[0]))
+                    content_aux += ("{:15.9f}".format(position[1]))
                 else:
-                    content += ("{:15.4f}".format(position[0]))
-                    content += ("{:15.4f}".format(position[1]))
-                content += ("{:15.4f}".format(position[2]))
-                content += "\n    - Std computed coordinates ..: "
-                content += ('').ljust(point_code_max_length)
+                    content_aux += ("{:15.4f}".format(position[0]))
+                    content_aux += ("{:15.4f}".format(position[1]))
+                content_aux += ("{:15.4f}".format(position[2]))
+                content_aux += "\n    - Std computed coordinates ..: "
+                content_aux += ('').ljust(point_code_max_length)
                 if crs2d_precision == 9:
-                    content += ("{:15.9f}".format(std_position[0]))
-                    content += ("{:15.9f}".format(std_position[1]))
+                    content_aux += ("{:15.9f}".format(std_position[0]))
+                    content_aux += ("{:15.9f}".format(std_position[1]))
                 else:
-                    content += ("{:15.4f}".format(std_position[0]))
-                    content += ("{:15.4f}".format(std_position[1]))
-                content += ("{:15.4f}".format(std_position[2]))
-                content += "\n     ColumnM      RowM   ColumnC      RowC  ErrorC  ErrorR Error2d  Image"
+                    content_aux += ("{:15.4f}".format(std_position[0]))
+                    content_aux += ("{:15.4f}".format(std_position[1]))
+                content_aux += ("{:15.4f}".format(std_position[2]))
+                content_aux += "\n     ColumnM        RowM     ColumnC        RowC      ErrorC      ErrorR     Error2d  Image"
                 log_at_block = {}
                 log_at_block[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_OBJECT_SPACE_COORDINATES] \
                     = [position[0], position[1], position[2]]
@@ -4441,17 +4486,17 @@ class ProjectPhotogrammetry(Project):
                     error_r = error_computed[1]
                     error_2d = np.sqrt(error_c ** 2 + error_r ** 2)
                     camera = at_block.camera_by_id[camera_id]
-                    content += '\n{:12.2f}'.format(measured[0])
-                    content += '{:10.2f}'.format(measured[1])
-                    content += '{:10.2f}'.format(measured[0] - error_c)
-                    content += '{:10.2f}'.format(measured[1] - error_r)
-                    content += '{:8.2f}'.format(error_c)
-                    content += '{:8.2f}'.format(error_r)
-                    content += '{:8.2f}'.format(error_2d)
-                    content += '  {:s}'.format(camera.label)
+                    content_aux += '\n{:12.2f}'.format(measured[0])
+                    content_aux += '{:12.2f}'.format(measured[1])
+                    content_aux += '{:12.2f}'.format(measured[0] - error_c)
+                    content_aux += '{:12.2f}'.format(measured[1] - error_r)
+                    content_aux += '{:12.2f}'.format(error_c)
+                    content_aux += '{:12.2f}'.format(error_r)
+                    content_aux += '{:12.2f}'.format(error_2d)
+                    content_aux += '  {:s}'.format(camera.label)
                     detected_outlier = False
                     if camera_id in outliers_camera_ids:
-                        content += ' **** outlier detected'
+                        content_aux += ' **** outlier detected'
                         detected_outlier = True
                     log_image = {}
                     log_image[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_IMAGE_MEASURED_COORDINATES] \
@@ -4466,12 +4511,14 @@ class ProjectPhotogrammetry(Project):
                         = log_image
                 log_point[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_AT_BLOCKS][at_block_label] \
                     = log_at_block
+                content += content_aux
+                output_file.write(content_aux)
+                output_file.flush()
             log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS][point_id] = log_point
         try:
-            with open(output_file_path, "w") as f:
-                f.write(content)
+            output_file.close()
         except Exception as e:
-            str_error = ('Process {}\nError occurred when opening:\n{}\nto write:\n{}'.format(name, output_file_path, e))
+            str_error = ('Process {}\nError occurred when closing:\n{}\nto write:\n{}'.format(name, output_file_path, e))
             end_date_time = datetime.now()
             return str_error, end_date_time, log
         # vector layer
