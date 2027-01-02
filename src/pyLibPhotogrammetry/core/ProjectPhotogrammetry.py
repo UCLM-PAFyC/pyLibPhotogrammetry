@@ -4020,7 +4020,7 @@ class ProjectPhotogrammetry(Project):
         try:
             number_of_header_lines = int(str_nop)
         except ValueError:
-            str_error = ('Process: {} does not have a integer parameter: {}, is: {}'.
+            str_error = ('Process: {} does not have an integer parameter: {}, is: {}'.
                          format(name,
                                 defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OUTPUT_NO_HEADER_LINES,
                                 str_nop))
@@ -4038,9 +4038,64 @@ class ProjectPhotogrammetry(Project):
         try:
             image_space_tolerance = float(str_img_space_tolerance)
         except ValueError:
-            str_error = ('Process: {} does not have a integer parameter: {}, is: {}'.
+            str_error = ('Process: {} does not have a float parameter: {}, is: {}'.
                          format(name,
                                 defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_IMAGE_SPACE_TOLERANCE,
+                                str_nop))
+            return str_error, end_date_time, log
+        if not (defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_TOLERANCE
+                in parameters_manager.parameters):
+            str_error = ('Process: {} does not have parameter: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_TOLERANCE))
+            return str_error, end_date_time, log
+        parameter_ostol = parameters_manager.parameters[
+            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_TOLERANCE]
+        str_object_space_tolerance = str(parameter_ostol)
+        object_space_tolerance = None
+        try:
+            object_space_tolerance = float(str_object_space_tolerance)
+        except ValueError:
+            str_error = ('Process: {} does not have a float parameter: {}, is: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_TOLERANCE,
+                                str_nop))
+            return str_error, end_date_time, log
+        if not (defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_HORIZONTAL_THRESHOLD
+                in parameters_manager.parameters):
+            str_error = ('Process: {} does not have parameter: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_HORIZONTAL_THRESHOLD))
+            return str_error, end_date_time, log
+        parameter_oshthr = parameters_manager.parameters[
+            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_HORIZONTAL_THRESHOLD]
+        str_object_space_horizontal_threshold = str(parameter_oshthr)
+        object_space_horizontal_threshold = None
+        try:
+            object_space_horizontal_threshold = float(str_object_space_horizontal_threshold)
+        except ValueError:
+            str_error = ('Process: {} does not have a float parameter: {}, is: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_HORIZONTAL_THRESHOLD,
+                                str_nop))
+            return str_error, end_date_time, log
+        PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_VERTICAL_THRESHOLD = "Object space vertical distance threshold"
+        if not (defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_VERTICAL_THRESHOLD
+                in parameters_manager.parameters):
+            str_error = ('Process: {} does not have parameter: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_VERTICAL_THRESHOLD))
+            return str_error, end_date_time, log
+        parameter_osvthr = parameters_manager.parameters[
+            defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_VERTICAL_THRESHOLD]
+        str_object_space_vertical_threshold = str(parameter_osvthr)
+        object_space_vertical_threshold = None
+        try:
+            object_space_vertical_threshold = float(str_object_space_vertical_threshold)
+        except ValueError:
+            str_error = ('Process: {} does not have a float parameter: {}, is: {}'.
+                         format(name,
+                                defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_OBJECT_SPACE_VERTICAL_THRESHOLD,
                                 str_nop))
             return str_error, end_date_time, log
         if not (defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FAF_PARAMETER_ENABLED_IMAGES
@@ -4173,6 +4228,9 @@ class ProjectPhotogrammetry(Project):
         measure_by_image_label_by_point_id = {}
         code_by_point_id = {}
         type_by_point_id = {}
+        outlier_by_point_id = {}
+        enabled_by_point_id = {}
+        group_points_id_by_point_id = {}
         field_names = None
         point_code_max_length = 0
         if (input_file_format.casefold()
@@ -4553,6 +4611,13 @@ class ProjectPhotogrammetry(Project):
                             measure_by_image_label_by_point_id_iterations.append(outliers_measure_by_image_label)
                     n_iter += 1
                 if valid_solution:
+                    enabled_by_point_id[point_id] = True
+                    outlier_by_point_id[point_id] = False
+                    std_3d = math.sqrt(std_position[0] ** 2. + std_position[1] ** 2. + std_position[2] ** 2.)
+                    if std_3d > object_space_tolerance:
+                        outlier_by_point_id[point_id] = True
+                        enabled_by_point_id[point_id] = False
+                    group_points_id_by_point_id[point_id] = ''
                     log[defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_POINTS][point_id] = log_point
         try:
             output_file.close()
@@ -4619,6 +4684,14 @@ class ProjectPhotogrammetry(Project):
                 field[defs_gdal.FIELD_VALUE_TAG] = point_id
                 feature.append(field)
                 field = {}
+                field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINTS_GROUP_ID
+                field[defs_gdal.FIELD_TYPE_TAG] \
+                    = defs_processes.process_function_images_to_object_fields_by_layer[
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LAYER_NAME][
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINTS_GROUP_ID]
+                field[defs_gdal.FIELD_VALUE_TAG] = group_points_id_by_point_id[point_id]
+                feature.append(field)
+                field = {}
                 field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_POINT_CODE
                 field[defs_gdal.FIELD_TYPE_TAG] \
                     = defs_processes.process_function_images_to_object_fields_by_layer[
@@ -4673,6 +4746,28 @@ class ProjectPhotogrammetry(Project):
                     defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LOG_TAG_OBJECT_SPACE_COORDINATES_STD]
                 str_osc_std = " ".join([str(s) for s in object_space_coordinates_std])
                 field[defs_gdal.FIELD_VALUE_TAG] = str_osc_std
+                feature.append(field)
+                field = {}
+                field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_OUTLIER
+                field[defs_gdal.FIELD_TYPE_TAG] \
+                    = defs_processes.process_function_images_to_object_fields_by_layer[
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LAYER_NAME][
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_OUTLIER]
+                outlier = 0
+                if outlier_by_point_id[point_id]:
+                    outlier = 1
+                field[defs_gdal.FIELD_VALUE_TAG] = outlier
+                feature.append(field)
+                field = {}
+                field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_ENABLED
+                field[defs_gdal.FIELD_TYPE_TAG] \
+                    = defs_processes.process_function_images_to_object_fields_by_layer[
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_LAYER_NAME][
+                    defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_ENABLED]
+                enabled = 1
+                if not enabled_by_point_id[point_id]:
+                    enabled = 0
+                field[defs_gdal.FIELD_VALUE_TAG] = enabled
                 feature.append(field)
                 field = {}
                 field[defs_gdal.FIELD_NAME_TAG] = defs_processes.PROCESS_FUNCTION_IMAGES_TO_OBJECT_FIELD_IMAGES_JSON_DATA

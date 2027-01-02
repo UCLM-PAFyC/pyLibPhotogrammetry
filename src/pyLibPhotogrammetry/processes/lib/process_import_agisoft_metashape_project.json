@@ -21,7 +21,7 @@
             "description": "Input Agisoft Metashape XML project file",
             "mandatory": true,
             "output": false,
-            "value": "D:/PhotogrammetryToolsProjects/CandadoCCRS/metashape/markers_ccrs.xml",
+            "value": "D:/PhotogrammetryToolsProjects/AG-MAPPING/20261109_NAVAJA/markers_4326.xml",
             "type": "file",
             "file_mode": "read",
             "domain": [
@@ -35,7 +35,7 @@
             "description": "A valid CRS identifier (EPSG:25830+5782, EPSG:25830, ...) for replace the internal Project CRS in XML. Empty for no use",
             "mandatory": false,
             "output": false,
-            "value": "EPSG:25830+5782",
+            "value": "",
             "type": "string",
             "output_format": "{:>s}"
         },
@@ -45,7 +45,7 @@
             "description": "A valid CRS identifier ( EPSG:4326, EPSG:4258+5782, ...) for replace the internal Cameras CRS in XML. Empty for no use",
             "mandatory": false,
             "output": false,
-            "value": "EPSG:4258+5782",
+            "value": "",
             "type": "string",
             "output_format": "{:>s}"
         },
@@ -55,7 +55,7 @@
             "description": "A valid CRS identifier (EPSG:25830+5782, EPSG:25830, ...) for replace the internal Markers CRS in XML. Empty for no use",
             "mandatory": false,
             "output": false,
-            "value": "EPSG:25830+5782",
+            "value": "",
             "type": "string",
             "output_format": "{:>s}"
         },
@@ -65,7 +65,7 @@
             "description": "Input images path, used recursively.",
             "mandatory": true,
             "output": true,
-            "value": "D:/PhotogrammetryToolsProjects/CandadoCCRS/metashape/images",
+            "value": "D:/PhotogrammetryToolsProjects/AG-MAPPING/20261109_NAVAJA/images",
             "type": "path",
             "output_format": "{:s}"
         },
@@ -85,7 +85,7 @@
             "description": "Undistorted input images path, used recursively. Undistortion must conserve the calibrated focal distance and principal point. Empty for no use",
             "mandatory": false,
             "output": true,
-            "value": "D:/PhotogrammetryToolsProjects/CandadoCCRS/metashape/images_undistorted",
+            "value": "",
             "type": "path",
             "output_format": "{:s}"
         },

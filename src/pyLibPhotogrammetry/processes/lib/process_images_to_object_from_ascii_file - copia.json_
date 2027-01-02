@@ -75,15 +75,57 @@
         },
         {
             "label": "Image space tolerance",
-            "argparser": "shadows_maximum_reflectance",
+            "argparser": "",
             "description": "Image space tolerance for outliers detection, in pixels",
             "mandatory": true,
             "output": false,
-            "value": 10.0,
+            "value": 15.0,
             "type": "real",
             "domain": [
                 0.01,
                 100.0
+            ],
+            "output_format": "{:10.2f}"
+        },
+        {
+            "label": "Object space tolerance",
+            "argparser": "",
+            "description": "Object space tolerance for outliers detection, in meters",
+            "mandatory": true,
+            "output": false,
+            "value": 0.3,
+            "type": "real",
+            "domain": [
+                0.01,
+                2.0
+            ],
+            "output_format": "{:10.2f}"
+        },
+        {
+            "label": "Object space horizontal distance threshold",
+            "argparser": "",
+            "description": "Object space horizontal distance threshold for grouping detections, in meters",
+            "mandatory": true,
+            "output": false,
+            "value": 0.5,
+            "type": "real",
+            "domain": [
+                0.01,
+                2.0
+            ],
+            "output_format": "{:10.2f}"
+        },
+        {
+            "label": "Object space vertical distance threshold",
+            "argparser": "",
+            "description": "Object space vertical distance threshold for grouping detections, in meters",
+            "mandatory": true,
+            "output": false,
+            "value": 0.5,
+            "type": "real",
+            "domain": [
+                0.01,
+                2.0
             ],
             "output_format": "{:10.2f}"
         },
